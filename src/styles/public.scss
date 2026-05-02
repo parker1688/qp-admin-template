@@ -1,0 +1,72 @@
+body {
+    @apply text-base text-tx-primary overflow-hidden min-w-[375px];
+}
+.form-tips {
+    @apply text-tx-secondary text-xs leading-6 mt-1;
+}
+
+.clearfix:after {
+    content: '';
+    display: block;
+    clear: both;
+    visibility: hidden;
+}
+.no-wrap-cell {
+	  white-space: nowrap;
+	  overflow: hidden;
+	  text-overflow: ellipsis;
+	}
+/* NProgress */
+#nprogress .bar {
+    @apply bg-primary #{!important};
+}
+
+/* 细体 */
+.font-light {
+    font-family: "PingFang SC";
+    font-weight: 300 !important;
+}
+
+/* 常规体 */
+.font-regular {
+    font-family: "PingFang SC";
+    font-weight: 400 !important;
+}
+
+/* 中黑体 (常中黑体) */
+.font-medium {
+    font-family: "PingFang SC";
+    font-weight: 500 !important;
+}
+@mixin font-light {
+    font-family: "PingFang SC";
+    font-weight: 300 !important;
+  }
+@mixin font-regular {
+    font-family: "PingFang SC";
+    font-weight: 400 !important;
+  }
+@mixin font-medium {
+    font-family: "PingFang SC";
+    font-weight: 500 !important;
+  }
+  .el-table thead th{
+    @include font-medium;
+    font-size: 13px
+  }
+.el-table td.el-table__cell div{
+    @include font-regular;
+    font-size: 12px;
+}
+.el-form-item__label{
+    @include font-regular;
+    font-size: 13px !important;
+}
+.el-tabs__item{
+    @include font-medium;
+    font-size: 13px !important;
+}
+.el-button>span{
+    @include font-regular;
+    // font-size: 13px !important;
+}

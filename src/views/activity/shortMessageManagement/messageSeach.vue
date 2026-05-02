@@ -1,0 +1,198 @@
+<template>
+    <div class="admin">
+        <el-card class="!border-none" shadow="never">
+            <el-form ref="formRef" class="mb-[-16px]" :model="formData" :inline="true">
+                <el-form-item label="消息类型" prop="type" class="w-[280px]">
+                    <el-select v-model="formData.type">
+                        <el-option label="全部类型" :value="-1" />
+                        <el-option label="首次登录" :value="1" />
+                        <!-- <el-option label="充值成功" :value="2" />
+                        <el-option label="提款失败" :value="3" />
+                        <el-option label="提款成功" :value="4" /> -->
+                    </el-select>
+                </el-form-item>
+                <el-form-item label="商户名称" prop="merchant_code" class="w-[280px]">
+                    <el-select placeholder="商户选择" v-model="formData.merchant_code">
+                        <el-option v-for="item in fcMerchantLists" :key="item.id" :label="item.merchant_name"
+                            :value="item.merchant_code" />
+                    </el-select>
+                </el-form-item>
+                <el-form-item label="用户id" prop="user_id" class="w-[280px]">
+                    <el-input placeholder='请输入渠道id' v-model="formData.user_id" clearable />
+                </el-form-item>
+                <el-form-item>
+                    <div class="button-group-spacing">
+                        <el-button type="primary" @click="handleSeach">查询</el-button>
+                        <el-button type="primary" @click="handleRestParams">重置</el-button>
+                        <el-button type="danger" @click="handleDeleteArr">批量删除</el-button>
+                    </div>
+                </el-form-item>
+            </el-form>
+        </el-card>
+        <el-card v-loading="pager.loading" class="mt-4 !border-none" shadow="never">
+            <div class="flex">
+                <div class="mt-1 mr-4">共有数据记录 {{ pager.count }}条
+                    <el-button type="primary" @click="handleRefresh" :loading="isRefreshing">
+                        <template #icon>
+                            <el-icon>
+                                <RefreshRight />
+                            </el-icon>
+                        </template>
+                        刷新
+                    </el-button>
+                    <el-button v-perms="['activity:shortMessageManagement:down']" type="primary" @click="deriveExport">
+                        <template #icon>
+                            <icon name="el-icon-Plus" />
+                        </template>
+                        生成EXCEL
+                    </el-button>
+                </div>
+            </div>
+            <div class="mt-4">
+                <el-table ref="tableRef" :data="pager.lists" @selection-change="handleSelectionChange">
+                    <el-table-column type="selection" width="55" />
+                    <el-table-column label="编号" width="120">
+                        <template #default="{ $index }">
+                            {{ $index + 1 }}
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="商户编码" prop="merchant_code" width="180" />
+                    <el-table-column label="标题" prop="title" width="180" />
+                    <el-table-column label="消息内容" prop="content" width="" />
+                    <!-- <el-table-column label="创建人" prop="create_by" width="180" /> -->
+                    <el-table-column label="接收人" prop="user_id" width="180" />
+                    <el-table-column label="状态" prop="read_status" width="180">
+                        <template #default="{ row }">
+                            {{ row.read_status === 1 ? '未读' : '已读' }}
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="发送时间" prop="create_time" width="180" />
+                    <el-table-column label="操作" width="200" fixed="right" align="center">
+                        <template #default="{ row }">
+                            <el-button type="danger" size="small" @click="handleDelete(row.id)"
+                                v-perms="['activity:shortMessageManagement:del']">
+                                删除
+                            </el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </div>
+            <div class="flex mt-4 justify-end">
+                <pagination v-model="pager" @change="getLists" />
+            </div>
+        </el-card>
+    </div>
+</template>
+
+<script lang="ts" setup name="admin">
+import { activityApi, requestGameManageInfo } from "@/api/activity";
+import * as gameManage from "@/api/gameManage";
+import { addExcel } from "@/hooks/excel";
+import { usePaging } from "@/hooks/usePaging";
+import feedback from "@/utils/feedback";
+import { formatDate } from "@/utils/util";
+const fcMerchantLists = ref<responseDataType[gameManage.gameManageApi.fcMerchantFindPage][]>([])
+const dateRange = ref<[Date | null, Date | null]>([null, null]);
+
+const formData = reactive<requsetDataType[activityApi.fcSiteMessageMailFindPage]>({
+    type: -1,//	类型（-1 全部； 0 人工邮件；1 首次登录; 2 充值成功; 3 提款失败; 4 提款成功）
+    merchant_code: "",//	商户code
+    user_id: ""
+});
+
+const { pager, getLists } = usePaging({
+    fetchFun: (data) => requestGameManageInfo(activityApi.fcSiteMessageMailFindPage, data),
+    params: formData
+});
+
+const getFcMerchantLists = async () => {
+    const res = await gameManage.requestGameManageInfo(gameManage.gameManageApi.fcMerchantFindPage, {
+        current: 1,
+        pageSize: 500
+    })
+    fcMerchantLists.value = res?.data || []
+}
+
+
+const tableRef = ref()
+const selectExportArr = ref<any>([])
+//选择功能
+const handleSelectionChange = (data: responseDataType[activityApi.fcSiteMessageMailFindPage][]) => {
+    selectExportArr.value = data;
+}
+
+const handleDeleteArr = async () => {
+    const titleArr: string[] = [];
+    if (selectExportArr.value.length <= 0) return;
+    for (const key of Object.keys(selectExportArr.value[0])) {
+        titleArr.push(nameWithKey[key] || "");
+    }
+    await feedback.confirm("确定要删除？");
+    const ids = selectExportArr.value.map((item: any) => item.id);
+    await requestGameManageInfo(activityApi.fcSiteMessageMailDelete, { ids });
+    feedback.msgSuccess("删除成功");
+    getLists();
+};
+
+//批量导出xlsx
+const deriveExport = async () => {
+    const titleArr: string[] = [];
+    if (selectExportArr.value.length <= 0) return;
+    for (const key of Object.keys(selectExportArr.value[0])) {
+        console.log(key)
+        titleArr.push(nameWithKey[key] || "");
+    }
+    addExcel(selectExportArr.value, '人工消息', titleArr, 'sheetName')
+    tableRef.value.clearSelection()//清除缓存
+}
+
+const nameWithKey: Record<string, string> = {
+    id: "组ID",
+    merchant_code: "商户code",
+    user_id: "用户ID",
+    type: "类型",
+    title: "标题",
+    content: "内容",
+    create_time: "创建时间",
+    status: "状态",
+}
+
+const handleSeach = async () => {
+    getLists();
+}
+
+const handleRestParams = async () => {
+    formData.type = -1;
+    formData.merchant_code = "";
+    getLists();
+}
+
+const handleDelete = async (id: number) => {
+    await feedback.confirm("确定要删除？");
+    await requestGameManageInfo(activityApi.fcSiteMessageMailDelete, { ids: [String(id)] });
+    feedback.msgSuccess("删除成功");
+    getLists();
+};
+
+const isRefreshing = ref(false);
+
+const handleRefresh = async () => {
+  isRefreshing.value = true;
+  try {
+    await getLists();
+  } finally {
+    isRefreshing.value = false;
+  }
+};
+
+
+onMounted(() => {
+    getFcMerchantLists()
+    getLists()
+});
+
+// 定义组件名称
+defineOptions({
+    name: "MessageSeach"
+});
+</script>
