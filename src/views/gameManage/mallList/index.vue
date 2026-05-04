@@ -192,6 +192,7 @@ const handleSwitchRequsetChange = async (row: any) => {
   try {
     await requestGameManageInfo(gameManageApi.fcVenueImgFindByKey, {
       venue_code: row.venue_code,
+      merchant_code: row.merchant_code,
     }).then(async (res) => {
       let data = toRaw(row) as requsetDataType[gameManageApi.fcMerchantVenueUpdate];
       data.game_type_img = res.data;

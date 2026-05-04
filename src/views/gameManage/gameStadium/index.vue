@@ -165,7 +165,7 @@ const handleSwitchChange = async (row: any) => {
             data.game_type_img = res.data;
             await requestGameManageInfo(
                 gameManageApi.fcVenueUpdate,
-                toRaw(row)
+                data
             )
             feedback.msgSuccess("状态更新成功")
             getLists()

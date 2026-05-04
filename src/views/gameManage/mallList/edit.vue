@@ -319,6 +319,7 @@ const getGameTypeImg = async () => {
   selectedRoleType.value = [];
   await requestGameManageInfo(gameManageApi.fcVenueImgFindByKey, {
     venue_code: formData.venue_code,
+    merchant_code: formData.merchant_code,
   }).then((res) => {
     if (res.data) {
       for (const val of res.data) {
